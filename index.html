@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบสร้างป้ายรหัสพนักงาน King Power</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: flex;
+            gap: 40px;
+        }
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            min-width: 280px;
+        }
+        label {
+            font-weight: bold;
+            font-size: 14px;
+            color: #333;
+            margin-bottom: -10px;
+        }
+        input {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        input[readonly] {
+            background-color: #e9ecef;
+            color: #495057;
+            font-weight: bold;
+        }
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        button {
+            padding: 12px;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            transition: background 0.3s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-export { background-color: #004c97; }
+        .btn-export:hover { background-color: #00366d; }
+        
+        .btn-copy { background-color: #28a745; }
+        .btn-copy:hover { background-color: #218838; }
+        
+        .badge-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        #badge-preview {
+            width: 350px; 
+            height: 200px;
+            background: white;
+            border: 2px solid #004c97;
+            position: relative;
+            box-sizing: border-box;
+            display: flex;
+            padding: 15px;
+        }
+        .left-section {
+            width: 45%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .right-section {
+            width: 55%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .logo {
+            color: #004c97;
+            font-weight: bold;
+            font-size: 15px;
+            letter-spacing: 1px;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.2;
+        }
+        .logo-crown {
+            font-size: 12px;
+            color: #d4af37;
+            text-align: center;
+            width: 100%;
+        }
+        #qrcode {
+            margin-top: 5px;
+        }
+        #qrcode img {
+            width: 100px;
+            height: 100px;
+        }
+        #display-id {
+            font-size: 38px;
+            color: #000;
+            font-family: 'Arial', sans-serif;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="controls">
+        <h3 style="margin-top:0; color:#004c97;">ตั้งค่าป้ายพนักงาน</h3>
+        
+        <label for="input-id">รหัสพนักงาน (แสดงผลบนป้าย)</label>
+        <input type="text" id="input-id" value="S31855" placeholder="ตัวอย่าง: S31855">
+
+        <label for="input-password">รหัสผ่าน (คำนวณอัตโนมัติ)</label>
+        <input type="text" id="input-password" readonly placeholder="คำนวณจากรหัสพนักงาน">
+
+        <label for="input-qr">ข้อมูล QR Code (แก้ไขได้)</label>
+        <input type="text" id="input-qr" value="S31855#705" placeholder="ข้อมูลสำหรับ QR Code">
+        
+        <div class="button-group">
+            <button class="btn-copy" id="copy-btn" onclick="copyImage()">📋 Copy รูปภาพ (Ctrl+C)</button>
+            <button class="btn-export" onclick="exportImage()">💾 Export เป็นไฟล์ภาพ</button>
+        </div>
+    </div>
+
+    <div class="badge-wrapper">
+        <label>พรีวิว (ขนาดสัดส่วน 3.5 x 2)</label>
+        <div id="badge-preview">
+            <div class="left-section">
+                <div class="logo">
+                    <span class="logo-crown">👑</span>
+                    <span>KING POWER</span>
+                </div>
+                <div id="qrcode"></div>
+            </div>
+            <div class="right-section">
+                <div id="display-id">S31855</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const inputID = document.getElementById('input-id');
+    const inputQR = document.getElementById('input-qr');
+    const inputPassword = document.getElementById('input-password');
+    const displayID = document.getElementById('display-id');
+    const qrcodeContainer = document.getElementById('qrcode');
+    const copyBtn = document.getElementById('copy-btn');
+    
+    // สร้าง Object QR Code เริ่มต้น
+    let qrcode = new QRCode(qrcodeContainer, {
+        text: inputQR.value,
+        width: 100,
+        height: 100,
+        colorDark : "#000000",
+        colorLight : "#ffffff",
+        correctLevel : QRCode.CorrectLevel.H
+    });
+
+    // ฟังก์ชันคำนวณรหัสผ่าน
+    function calculatePassword(empId) {
+        // ดึงเฉพาะตัวเลขออกมา
+        const numOnly = empId.replace(/[^0-9]/g, '');
+        
+        // ต้องมีตัวเลขอย่างน้อย 4 ตัว ถึงจะคำนวณได้
+        if (numOnly.length >= 4) {
+            const firstTwo = parseInt(numOnly.substring(0, 2));
+            const lastTwo = parseInt(numOnly.substring(numOnly.length - 2));
+            const product = (firstTwo * lastTwo).toString();
+            
+            // เอา 3 ตัวท้าย เติม 0 ด้านหน้าถ้าผลคูณมีแค่ 1-2 หลัก
+            return product.padStart(3, '0').slice(-3);
+        }
+        return '';
+    }
+
+    // เมื่อมีการพิมพ์รหัสพนักงาน
+    inputID.addEventListener('input', function() {
+        const rawId = this.value.trim();
+        displayID.textContent = rawId; // อัปเดตบนป้าย
+
+        const pass = calculatePassword(rawId);
+        inputPassword.value = pass; // อัปเดตช่องรหัสผ่าน
+
+        // อัปเดต QR Code อัตโนมัติ ถ้ามีรหัสผ่าน
+        if(pass) {
+            inputQR.value = `${rawId}#${pass}`;
+        } else {
+            inputQR.value = rawId;
+        }
+        
+        // สร้าง QR Code ใหม่
+        qrcode.clear();
+        qrcode.makeCode(inputQR.value);
+    });
+
+    // เผื่อกรณีผู้ใช้ต้องการแก้ QR Code เอง
+    inputQR.addEventListener('input', function() {
+        qrcode.clear();
+        qrcode.makeCode(this.value);
+    });
+
+    // เริ่มต้นคำนวณรหัสผ่านครั้งแรก
+    window.onload = () => {
+        inputPassword.value = calculatePassword(inputID.value);
+    };
+
+    // ฟังก์ชัน Copy รูปภาพลง Clipboard
+    function copyImage() {
+        const badgeElement = document.getElementById('badge-preview');
+        const originalText = copyBtn.innerHTML;
+        copyBtn.innerHTML = '⏳ กำลังคัดลอก...';
+        
+        html2canvas(badgeElement, { scale: 3, useCORS: true }).then(canvas => {
+            canvas.toBlob(blob => {
+                if (blob) {
+                    const item = new ClipboardItem({ 'image/png': blob });
+                    navigator.clipboard.write([item]).then(() => {
+                        copyBtn.innerHTML = '✅ คัดลอกสำเร็จ!';
+                        copyBtn.style.backgroundColor = '#1e7e34';
+                        setTimeout(() => {
+                            copyBtn.innerHTML = originalText;
+                            copyBtn.style.backgroundColor = '#28a745';
+                        }, 2000);
+                    }).catch(err => {
+                        console.error('ไม่สามารถคัดลอกได้:', err);
+                        alert('เบราว์เซอร์ของคุณไม่รองรับการคัดลอกรูปภาพอัตโนมัติ กรุณาใช้ปุ่ม Export แทนครับ');
+                        copyBtn.innerHTML = originalText;
+                    });
+                }
+            }, 'image/png');
+        });
+    }
+
+    // ฟังก์ชัน Export รูปภาพเป็นไฟล์
+    function exportImage() {
+        const badgeElement = document.getElementById('badge-preview');
+        html2canvas(badgeElement, { scale: 3, useCORS: true }).then(canvas => {
+            const imgData = canvas.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.download = `Tag_${inputID.value}.png`;
+            link.href = imgData;
+            link.click();
+        });
+    }
+</script>
+
+</body>
+</html>
